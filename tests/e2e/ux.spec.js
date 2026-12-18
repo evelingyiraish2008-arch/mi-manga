@@ -10,11 +10,11 @@ test('vistas: tabla ordenable, estantería y mosaico; se recuerdan al recargar',
     const rows = page.locator('#booksGrid .works-table tbody tr');
     await expect(rows).toHaveCount(4);
     await page.locator('#booksGrid [data-act="table-sort"][data-id="books:title"]').click();
-    await expect(rows.first()).toContainText('Tomorrow Is Ours');
+    await expect(rows.first()).toContainText('Berserk');
     await page.locator('#booksGrid [data-act="table-sort"][data-id="books:title"]').click();
-    await expect(rows.first()).toContainText("Solo Leveling");
+    await expect(rows.first()).toContainText('Tomorrow Is Ours');
     await rows.first().click();
-    await expect(page.locator('#detailPanel .detail-title')).toHaveText("Solo Leveling");
+    await expect(page.locator('#detailPanel .detail-title')).toHaveText("Tomorrow Is Ours");
     await page.evaluate(() => closeDetail());
 
     await page.locator('[data-act="view-mode"][data-id="books:shelf"]').click();
@@ -38,11 +38,11 @@ test('la selección múltiple funciona también en la vista de tabla', async ({ 
 
 test('modo foco: avanzar con botón y con el teclado, terminar con confeti', async ({ page }) => {
     await openApp(page);
-    await page.evaluate(() => { const w = getWorkById('w4'); w.progress = 451; saveData(); openDetail('w4'); });
+    await page.evaluate(() => { const w = getWorkById('w4'); w.progress = 48; saveData(); openDetail('w4'); });
     await page.locator('#detailPanel [data-act="focus"]').click();
     await expect(page.locator('#focusMode')).toBeVisible();
     await page.locator('#focusMode [data-act="focus-plus"]').click();
-    await expect(page.locator('#focusMode .focus-number b')).toHaveText('461');
+    await expect(page.locator('#focusMode .focus-number b')).toHaveText('49');
     await page.keyboard.press('Space');
     await expect(page.locator('#focusMode')).toContainText('¡Terminada!');
     await expect(page.locator('.confetti')).toHaveCount(1);
@@ -156,9 +156,9 @@ test('colores por tipo cambian los gráficos', async ({ page }) => {
     await openApp(page);
     await goTo(page, 'settings');
     await page.locator('[data-type-color="manhwa"]').evaluate(el => { el.value = '#10b981'; el.dispatchEvent(new Event('change', { bubbles: true })); });
-    expect(await page.evaluate(() => TYPE_META.book.color)).toBe('#10b981');
+    expect(await page.evaluate(() => TYPE_META.manhwa.color)).toBe('#10b981');
     await page.locator('[data-act="type-colors-reset"]').click();
-    expect(await page.evaluate(() => TYPE_META.book.color)).toBe('#b45309');
+    expect(await page.evaluate(() => TYPE_META.manhwa.color)).toBe('#7c3aed');
 });
 
 test('personas en vista álbum', async ({ page }) => {

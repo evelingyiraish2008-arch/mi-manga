@@ -14,20 +14,20 @@ test('un manhwa de saga con su formato se guarda, se filtra y se busca', async (
     await openApp(page);
     await page.evaluate(() => openWorkModal('manhwa'));
     await page.fill('#f_title', 'El Bosque Oscuro');
-    await page.selectOption('[data-field="bookFormat"]', 'Ebook');
+    await page.selectOption('[data-field="bookFormat"]', 'Manga');
     await page.fill('[data-field="saga"]', 'Berserk');
     await page.fill('[data-field="sagaNumber"]', '2');
     await page.click('#workSaveBtn');
     const w = (await stored(page)).works.find(x => x.title === 'El Bosque Oscuro');
-    expect(w).toMatchObject({ bookFormat: 'Ebook', saga: 'Berserk', sagaNumber: 2 });
+    expect(w).toMatchObject({ bookFormat: 'Manga', saga: 'Berserk', sagaNumber: 2 });
     await goTo(page, 'books');
     if (!(await page.locator('#booksFormatFilter').isVisible())) await page.locator('[data-toggle-filters="booksFilterBar"]').click(); // en el móvil los filtros se pliegan
-    await page.selectOption('#booksFormatFilter', 'Ebook');
+    await page.selectOption('#booksFormatFilter', 'Manga');
     await expect(page.locator('#booksGrid .work-item')).toHaveCount(1);
     await expect(page.locator('#booksGrid .work-item')).toContainText('El Bosque Oscuro');
     await expect(page.locator('#booksGrid .work-item .pill', { hasText: '#2' })).toHaveCount(1);
     await page.selectOption('#booksFormatFilter', 'all');
-    await page.fill('#booksSearch', 'saga:cuerpos');
+    await page.fill('#booksSearch', 'saga:berserk');
     await expect(page.locator('#booksGrid .work-item')).toHaveCount(1);
 });
 
@@ -38,7 +38,7 @@ test('importar una copia de Mi Mundo deja solo los manhwas y sus autores', async
         works: [
             { id: 'b1', type: 'manhwa', title: 'Manhwa importado', author: 'Autora', status: 'terminado' },
             { id: 's1', type: 'series', title: 'Serie que no entra', status: 'viendo' },
-            { id: 'm1', type: 'manhwa', title: 'Manhwa que no entra', status: 'leyendo' }
+            { id: 'm1', type: 'anime', title: 'Manhwa que no entra', status: 'leyendo' }
         ],
         persons: [{ id: 'pa', name: 'Autora', type: 'author' }, { id: 'px', name: 'Actor', type: 'actor' }],
         couples: [{ id: 'k', name: 'A & B' }], collections: [{ id: 'c', name: 'Mezcla', items: ['b1', 's1'] }], notes: []
@@ -70,7 +70,7 @@ test('Lecturas: diario por meses, relecturas y resumen del año', async ({ page 
     await expect(page.locator('.read-row', { hasText: '2ª vez' })).toHaveCount(1);
     await expect(page.locator('#readingsSummary .read-stat').first()).toContainText('lectura');
     // Una lectura terminada con fechas calcula días y ritmo
-    await page.evaluate(() => { const w = appData.works.find(x => x.id === 'w4'); w.status = 'terminado'; w.startDate = '2026-01-01'; w.endDate = '2026-01-10'; w.pages = 100; saveData(); navigateTo('readings'); });
+    await page.evaluate(() => { const w = appData.works.find(x => x.id === 'w4'); w.status = 'terminado'; w.startDate = '2026-01-01'; w.endDate = '2026-01-10'; w.totalChapters = 100; saveData(); navigateTo('readings'); });
     await expect(page.locator('.read-row', { hasText: 'Tomorrow Is Ours' })).toContainText('10 días');
     await expect(page.locator('.read-row', { hasText: 'Tomorrow Is Ours' })).toContainText('10 caps/día');
     expect(errors).toEqual([]);

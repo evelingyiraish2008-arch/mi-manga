@@ -12,7 +12,7 @@ test('estantería: marcapáginas con el progreso, la marca de releer y la portad
     await expect(spines).toHaveCount(4);
     const w1 = page.locator('#booksGrid .spine[data-id="w1"]'); // leyendo 120 de 200 caps
     await expect(w1.locator('.spine-bar')).toHaveCount(1);
-    expect(await w1.locator('.spine-bar').evaluate(el => el.style.height)).toBe('68%');
+    expect(await w1.locator('.spine-bar').evaluate(el => el.style.height)).toBe('60%');
     await expect(page.locator('#booksGrid .spine[data-id="w2"] .spine-bar')).toHaveCount(0); // terminada: sin marcapáginas
     await expect(page.locator('#booksGrid .spine[data-id="w3"] .spine-ribbon')).toBeVisible();
     const touch = await page.evaluate(() => matchMedia('(hover: none)').matches);
@@ -67,13 +67,13 @@ test('Personalizar: tipo de letra y esquinas se aplican y se recuerdan', async (
 
 test('al avanzar, la barra se llena despacio y brilla al llegar al final; con "Reducir animaciones" no', async ({ page }) => {
     const errors = await openApp(page);
-    await page.evaluate(() => { Object.assign(getWorkById('w4'), { progress: 450 }); saveData(); openDetail('w4'); });
+    await page.evaluate(() => { Object.assign(getWorkById('w4'), { progress: 40 }); saveData(); openDetail('w4'); });
     await page.locator('#detailPanel [data-act="progress"]').click();
     const fill = page.locator('#detailPanel .progress-fill').first();
     await expect(fill).toHaveClass(/bar-grow/);
-    expect((await stored(page)).works.find(w => w.id === 'w4').progress).toBe(460);
+    expect((await stored(page)).works.find(w => w.id === 'w4').progress).toBe(41);
     await expect(fill).not.toHaveClass(/bar-grow/, { timeout: 3000 }); // la marca se quita sola
-    await page.evaluate(() => { getWorkById('w4').progress = 461; saveData(); openDetail('w4'); });
+    await page.evaluate(() => { getWorkById('w4').progress = 49; saveData(); openDetail('w4'); });
     await page.locator('#detailPanel [data-act="progress"]').click(); // 50 de 50: termina
     await expect(page.locator('#detailPanel .progress-fill').first()).toHaveClass(/bar-shine/);
     // Sin animaciones

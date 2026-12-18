@@ -24,11 +24,11 @@ test('Ctrl+Z deshace y Ctrl+Shift+Z rehace, también desde el historial', async 
     await openApp(page);
     await page.evaluate(() => changeProgress('w4', 1));
     await page.evaluate(() => changeProgress('w4', 1));
-    expect(await page.evaluate(() => getWorkById('w4').progress)).toBe(20);
+    expect(await page.evaluate(() => getWorkById('w4').progress)).toBe(2);
     await page.locator('body').press('Control+z');
-    expect(await page.evaluate(() => getWorkById('w4').progress)).toBe(10);
+    expect(await page.evaluate(() => getWorkById('w4').progress)).toBe(1);
     await page.locator('body').press('Control+Shift+z');
-    expect(await page.evaluate(() => getWorkById('w4').progress)).toBe(20);
+    expect(await page.evaluate(() => getWorkById('w4').progress)).toBe(2);
 
     // Historial: deshacer hasta la primera acción
     await page.evaluate(() => openHistory());
@@ -43,7 +43,7 @@ test('Ctrl+Z deshace y Ctrl+Shift+Z rehace, también desde el historial', async 
 
 test('papelera: restaurar devuelve el manhwa con sus notas y colecciones; vaciar pide doble confirmación', async ({ page }) => {
     await openApp(page);
-    // Heaven Official (w1) tiene una nota y está en una colección: pregunta antes
+    // Solo Leveling (w1) tiene una nota y está en una colección: pregunta antes
     let asked = '';
     page.once('dialog', d => { asked = d.message(); d.accept(); });
     await page.evaluate(() => deleteWork('w1'));
@@ -90,12 +90,12 @@ test('historial de un manhwa: muestra los cambios y permite volver a una versió
     await openApp(page);
     await page.evaluate(() => openDetail('w4'));
     await page.locator('#detailPanel [data-act="edit"]').click();
-    await page.fill('#f_title', 'Cien años (editada)');
+    await page.fill('#f_title', 'tomorrow is ours (editada)');
     await page.selectOption('#f_status', 'abandonado');
     await page.click('#workSaveBtn');
     const hist = page.locator('#detailPanel details', { hasText: 'Historial' });
     await hist.locator('summary').click();
-    await expect(hist).toContainText('Título: Tomorrow Is Ours → Cien años (editada)');
+    await expect(hist).toContainText('Título: Tomorrow Is Ours → tomorrow is ours (editada)');
     await expect(hist).toContainText('Estado: Quiero leer → Abandonado');
     await hist.locator('[data-act="version-restore"]').click();
     await expect(page.locator('#detailPanel .detail-title')).toHaveText('Tomorrow Is Ours');
@@ -139,7 +139,7 @@ test('cerrar el formulario con cambios pregunta, y el borrador se puede recupera
 test('avisa de títulos parecidos mientras escribes y al guardar', async ({ page }) => {
     await openApp(page);
     await page.evaluate(() => openWorkModal('manhwa'));
-    await page.fill('#f_title', 'el nombre del vientp');
+    await page.fill('#f_title', 'killing stalkng');
     await expect(page.locator('#titleHint')).toContainText('Killing Stalking');
     let asked = '';
     page.once('dialog', d => { asked = d.message(); d.dismiss(); });

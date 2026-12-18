@@ -134,7 +134,7 @@ test('un dispositivo nuevo puede usar solo los datos de la nube', async ({ brows
     const asked = await signIn(laptop.page, { onConfirm: false }); // Cancelar = usar solo la nube
     expect(asked[0]).toContain('Tu cuenta ya tiene datos');
     const titles = await laptop.page.evaluate(() => appData.works.map(w => w.title).sort());
-    expect(titles).toEqual(["Tomorrow Is Ours", "Killing Stalking", "Berserk", "Solo Leveling"]);
+    expect(titles).toEqual(["Berserk", "Killing Stalking", "Solo Leveling", "Tomorrow Is Ours"]);
     expect(cloudWorks().some(r => r.id === 'solo-local')).toBe(false);
     await phone.context.close();
     await laptop.context.close();

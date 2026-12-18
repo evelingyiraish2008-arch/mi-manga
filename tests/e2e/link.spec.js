@@ -7,9 +7,11 @@ const image = route => route.fulfill({ status: 200, contentType: 'image/png', bo
 
 /** Open Library con autor y foto, y Wikipedia para las fotos que falten. */
 async function mockSources(page, { wikiTitle = null } = {}) {
-    await page.route('https://openlibrary.org/search.json**', route => route.fulfill({ json: { docs: [{ key: '/works/OL42W', title: 'Word of Honor', first_publish_year: 2021, author_name: ['Frank Herbert'], author_key: ['OL1A'], subject: ['Drama'] }] } }));
-    await page.route('https://openlibrary.org/works/**', route => route.fulfill({ json: { description: 'Una historia muy larga que ya está en español para todos.' } }));
-    await page.route('https://covers.openlibrary.org/**', image);
+    await page.route('https://graphql.anilist.co/**', route => {
+        const v = JSON.parse(route.request().postData() || '{}').variables || {};
+        const media = v.q && /Word of Honor/i.test(v.q) ? [{ id: 42, countryOfOrigin: 'CN', title: { romaji: 'Word of Honor', english: 'Word of Honor' }, startDate: { year: 2021 }, chapters: 100, status: 'FINISHED', genres: ['Drama'], tags: [], description: 'Una historia muy larga que ya está en español para todos.', coverImage: {}, staff: { edges: [{ role: 'Story & Art', node: { name: { full: 'Frank Herbert' }, image: { large: 'https://img.test/a.png' } } }] } }] : [];
+        route.fulfill({ json: { data: { Page: { media, staff: [], characters: [] } } } });
+    });
     await page.route(/wikipedia\.org\/w\/api\.php/, route => {
         const q = new URL(route.request().url()).searchParams.get('gsrsearch');
         const title = wikiTitle === null ? q : wikiTitle;
@@ -17,7 +19,6 @@ async function mockSources(page, { wikiTitle = null } = {}) {
     });
     await page.route('https://img.test/**', image);
     // El resto de fuentes de fotos, sin resultados: la prueba no debe depender de internet
-    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { staff: [], characters: [], media: [] } } } }));
     await page.route(/commons\.wikimedia\.org|api\.jikan\.moe|api\.themoviedb\.org|googleapis\.com|api\.openverse\.org|wikidata\.org/, route => route.fulfill({ json: {} }));
 }
 

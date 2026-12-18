@@ -5,12 +5,12 @@ const { openApp, goTo, stored } = require('./helpers');
 const seed = page => page.evaluate(() => {
     const now = Date.now();
     appData.works = [
-        { id: 'q1', type: 'manhwa', title: 'Cola Uno', status: 'quiero leer', pages: 300, sadness: 1, spicy: 1, tags: 'comedia', createdAt: now - 1000 },
-        { id: 'q2', type: 'manhwa', title: 'Cola Dos', status: 'quiero leer', pages: 400, sadness: 5, tags: 'angustia, BL', bl: true, createdAt: now - 2000 },
-        { id: 'q3', type: 'manhwa', title: 'Cola Tres', status: 'para releer', pages: 500, progress: 500, sadness: 3, spicy: 4, createdAt: now - 3000 },
-        { id: 'q4', type: 'manhwa', title: 'Cola Corto', status: 'quiero leer', pages: 60, createdAt: now - 4000 },
-        { id: 'q5', type: 'manhwa', title: 'Cola Manhwa', status: 'quiero leer', pages: 240, createdAt: now - 5000 },
-        { id: 'v1', type: 'manhwa', title: 'Leyendo Ahora', status: 'leyendo', pages: 100, progress: 80, createdAt: now },
+        { id: 'q1', type: 'manhwa', title: 'Cola Uno', status: 'quiero leer', totalChapters: 300, sadness: 1, spicy: 1, tags: 'comedia', createdAt: now - 1000 },
+        { id: 'q2', type: 'manhwa', title: 'Cola Dos', status: 'quiero leer', totalChapters: 400, sadness: 5, tags: 'angustia, BL', bl: true, createdAt: now - 2000 },
+        { id: 'q3', type: 'manhwa', title: 'Cola Tres', status: 'para releer', totalChapters: 500, progress: 500, sadness: 3, spicy: 4, createdAt: now - 3000 },
+        { id: 'q4', type: 'manhwa', title: 'Cola Corto', status: 'quiero leer', totalChapters: 60, createdAt: now - 4000 },
+        { id: 'q5', type: 'manhwa', title: 'Cola Manhwa', status: 'quiero leer', totalChapters: 240, createdAt: now - 5000 },
+        { id: 'v1', type: 'manhwa', title: 'Leyendo Ahora', status: 'leyendo', totalChapters: 100, progress: 80, createdAt: now },
         { id: 'g1', type: 'manhwa', title: 'Me Gustó', status: 'terminado', rating: 5, bl: true, tags: 'BL, angustia', createdAt: now }
     ];
     saveData(); refreshView();

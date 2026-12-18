@@ -50,7 +50,7 @@ test('personajes, música, premios y curiosidades', async ({ page }) => {
     await expect(sec.locator('.character-item')).toContainText('Chugong');
 
     await sec.locator('[data-act="content-tab"][data-id="soundtrack"]').click();
-    await page.fill('#cSongTitle', 'Heaven Official OST');
+    await page.fill('#cSongTitle', 'Solo Leveling OST');
     await page.fill('#cSongUrl', 'javascript:alert(1)');
     await sec.locator('[data-act="content-add"]').click();
     await expect(sec.locator('.song-item')).toHaveCount(1);
@@ -65,5 +65,5 @@ test('personajes, música, premios y curiosidades', async ({ page }) => {
     await sec.locator('[data-act="content-add"]').click();
     await expect(sec.locator('summary')).toContainText('· 4');
     await page.evaluate(() => { closeDetail(); navigateTo('books'); });
-    await expect(page.locator('#booksGrid .card', { hasText: "Heaven Official" }).locator('.pill.award')).toHaveCount(1);
+    await expect(page.locator('#booksGrid .card', { hasText: "Solo Leveling" }).locator('.pill.award')).toHaveCount(1);
 });

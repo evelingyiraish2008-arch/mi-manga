@@ -55,7 +55,7 @@ test('personaje: cambiar nombre y buscar su imagen; un manhwa bloqueada no se ed
     await expect(page.locator('#sheetBody .char-sheet')).toContainText('Líder de Yunmeng');
     await page.click('[data-act="char-image"]');
     await expect(page.locator('#imgSearchModal')).toHaveClass(/active/);
-    await expect(page.locator('#imgSearchQ')).toHaveValue('Jiang Wanyin Heaven Official\'s Blessing');
+    await expect(page.locator('#imgSearchQ')).toHaveValue('Jiang Wanyin Solo Leveling');
     await page.evaluate(() => closeModal('imgSearchModal'));
     await page.evaluate(() => { getWorkById('w1').locked = true; saveData(); openCharacterDetail('w1', 'ch3'); });
     await expect(page.locator('#sheetBody [data-act="char-fav"]')).toHaveCount(0);

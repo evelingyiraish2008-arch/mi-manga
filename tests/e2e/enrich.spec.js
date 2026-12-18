@@ -4,19 +4,17 @@ const { openApp, goTo, stored } = require('./helpers');
 
 test('poner al día los manhwas ya agregadas: completa lo que falta, traduce y no pisa lo tuyo; se puede deshacer', async ({ page }) => {
     const errors = await openApp(page);
-    await page.route('https://www.googleapis.com/**', route => route.fulfill({ json: {} }));
-    await page.route('https://openlibrary.org/search.json**', route => {
-        const q = new URL(route.request().url()).searchParams.get('q');
-        route.fulfill({ json: { docs: /Love Class/i.test(q) ? [{ key: '/works/OL5W', title: 'Love Class', first_publish_year: 2022, subject: ['Drama', 'Romance'] }] : [] } });
+    await page.route('https://graphql.anilist.co/**', route => {
+        const q = (JSON.parse(route.request().postData() || '{}').variables || {}).q || '';
+        route.fulfill({ json: { data: { Page: { media: /Love Class/i.test(q) ? [{ id: 5, countryOfOrigin: 'KR', title: { romaji: 'Love Class', english: 'Love Class' }, startDate: { year: 2022 }, chapters: 40, status: 'FINISHED', genres: ['Drama', 'Romance'], tags: [], description: 'Two young men fall in love while they study at the university for the world.', coverImage: {}, staff: { edges: [] } }] : [] } } } });
     });
-    await page.route('https://openlibrary.org/works/**', route => route.fulfill({ json: { description: 'Two young men fall in love while they study at the university for the world.' } }));
     let translations = 0;
     await page.route('https://api.mymemory.translated.net/**', route => { translations++; route.fulfill({ json: { responseStatus: 200, responseData: { translatedText: 'Dos jóvenes se enamoran en la universidad.' } } }); });
     await page.evaluate(() => {
         appData.works = [
             { id: 't1', type: 'manhwa', title: 'Love Class', bl: true, tags: 'BL, mi etiqueta', year: 2022, status: 'leyendo', rating: 4, progress: 3, createdAt: Date.now() },
             { id: 't2', type: 'manhwa', title: 'Obra Sin Resultado', createdAt: Date.now() - 1000 },
-            { id: 't3', type: 'manhwa', title: 'Completa', tags: 'a, b, c, d, e', synopsis: 'Una historia muy larga que ya está en español para todos.', country: 'Japón', year: 2020, genre: 'Drama', createdAt: Date.now() - 2000 }
+            { id: 't3', type: 'manhwa', title: 'Completa', tags: 'a, b, c, d, e', synopsis: 'Una historia muy larga que ya está en español para todos.', country: 'Japón', year: 2020, genre: 'Drama', airStatus: 'Finalizado', totalChapters: 30, createdAt: Date.now() - 2000 }
         ];
         saveData(); refreshView();
     });
@@ -60,9 +58,7 @@ test('el interruptor de la puesta al día automática se recuerda', async ({ pag
 
 test('sin cupo de traducción: se guardan los datos y la sinopsis queda para otro día', async ({ page }) => {
     await openApp(page);
-    await page.route('https://www.googleapis.com/**', route => route.fulfill({ json: {} }));
-    await page.route('https://openlibrary.org/search.json**', route => route.fulfill({ json: { docs: [{ key: '/works/OL6W', title: 'Cupo Test', first_publish_year: 2022, subject: ['Drama'] }] } }));
-    await page.route('https://openlibrary.org/works/**', route => route.fulfill({ json: { description: 'Two young men fall in love while they study at the university for the world.' } }));
+    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { media: [{ id: 6, countryOfOrigin: 'KR', title: { romaji: 'Cupo Test', english: 'Cupo Test' }, startDate: { year: 2022 }, chapters: 10, status: 'FINISHED', genres: ['Drama'], tags: [], description: 'Two young men fall in love while they study at the university for the world.', coverImage: {}, staff: { edges: [] } }] } } } }));
     await page.route('https://api.mymemory.translated.net/**', route => route.fulfill({ json: { responseStatus: 429, responseData: { translatedText: '' } } }));
     await page.evaluate(() => { appData.works = [{ id: 'q1', type: 'manhwa', title: 'Cupo Test', year: 2022, createdAt: Date.now() }]; saveData(); refreshView(); });
     await goTo(page, 'settings');

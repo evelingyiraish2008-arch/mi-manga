@@ -19,7 +19,7 @@ test('los datos se guardan en IndexedDB y no en localStorage', async ({ page }) 
 test('migra los datos antiguos de localStorage, incluidas las imágenes', async ({ page }) => {
     const legacy = {
         works: [
-            { id: 'old1', type: 'manhwa', title: 'Manhwa antiguo', status: 'leyendo', image: TINY_PNG, pages: 100, progress: 10, createdAt: 1 },
+            { id: 'old1', type: 'manhwa', title: 'Manhwa antiguo', status: 'leyendo', image: TINY_PNG, totalChapters: 100, progress: 10, createdAt: 1 },
             { id: 'old2', type: 'manhwa', title: 'Segundo manhwa', status: 'terminado', note: 'Nota antigua', createdAt: 2 }
         ],
         persons: [{ id: 'pp', name: 'Persona antigua', type: 'author', image: TINY_PNG }],

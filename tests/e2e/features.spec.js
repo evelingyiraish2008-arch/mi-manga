@@ -82,7 +82,7 @@ test('paleta de comandos: buscar manhwas, ir a secciones y ejecutar acciones', a
     await expect(page.locator('#page-stats')).toHaveClass(/active/);
 
     await page.keyboard.press('Control+k');
-    await page.keyboard.type('nombre del viento');
+    await page.keyboard.type('killing stalking');
     await expect(page.locator('.palette-item').first()).toContainText('Killing Stalking');
     await page.keyboard.press('Enter');
     await expect(page.locator('#detailPanel .detail-title')).toHaveText('Killing Stalking');
@@ -119,15 +119,15 @@ test('mapa de emociones: una casilla abre esas manhwas', async ({ page }) => {
     await openApp(page);
     await goTo(page, 'stats');
     await page.evaluate(() => { Object.assign(getWorkById('w1'), { spicy: 4, sadness: 3 }); saveData(); refreshView(); });
-    // Heaven Official: spicy 4, tristeza 3 → fila 5-3=2, columna 4-1=3
+    // Solo Leveling: spicy 4, tristeza 3 → fila 5-3=2, columna 4-1=3
     await page.click('#statsMood [data-act="mood"][data-id="2:3"]');
-    await expect(page.locator('#sheetBody')).toContainText('Heaven Official');
+    await expect(page.locator('#sheetBody')).toContainText('Solo Leveling');
 });
 
 test('al agregar avisa de duplicados y al terminar pone la fecha sola', async ({ page }) => {
     await openApp(page);
     await page.locator('#page-home [data-add="manhwa"]').click();
-    await page.fill('#f_title', 'el nombre del viento');
+    await page.fill('#f_title', 'killing stalking');
     let asked = '';
     page.once('dialog', d => { asked = d.message(); d.dismiss(); });
     await page.click('#workSaveBtn');

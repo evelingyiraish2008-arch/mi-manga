@@ -4,7 +4,7 @@ const { openApp, goTo, stored } = require('./helpers');
 
 test('búsqueda avanzada en la página, en la paleta y con ayuda', async ({ page }) => {
     const errors = await openApp(page);
-    await page.evaluate(() => { getWorkById('w1').tags = 'BL'; saveData(); refreshView(); });
+    await page.evaluate(() => { getWorkById('w1').tags = 'BL'; getWorkById('w1').bl = true; saveData(); refreshView(); });
     await goTo(page, 'books');
     await page.fill('#booksSearch', 'nota:>=4.5 -tag:BL');
     await expect(page.locator('#booksGrid .card')).toHaveCount(2);

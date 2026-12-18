@@ -67,9 +67,7 @@ test('sinopsis en español: Rellenar datos la traduce, el botón del formulario 
         asked.push(q);
         route.fulfill({ json: { responseStatus: 200, responseData: { translatedText: 'Dos jóvenes se enamoran en la universidad.' } } });
     });
-    await page.route('https://www.googleapis.com/**', route => route.fulfill({ json: {} }));
-    await page.route('https://openlibrary.org/search.json**', route => route.fulfill({ json: { docs: [{ key: '/works/OL5W', title: 'Love Class', first_publish_year: 2022, subject: ['Drama'] }] } }));
-    await page.route('https://openlibrary.org/works/**', route => route.fulfill({ json: { description: 'Two young men fall in love while they study at the university for the world.' } }));
+    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { media: [{ id: 7, countryOfOrigin: 'KR', title: { romaji: 'Love Class', english: 'Love Class' }, startDate: { year: 2022 }, chapters: 120, status: 'RELEASING', genres: ['Drama'], tags: [], description: 'Two young men fall in love while they study at the university for the world.', coverImage: {}, staff: { edges: [] } }] } } } }));
     await page.evaluate(() => openWorkModal('manhwa'));
     await page.fill('#f_title', 'Love Class');
     await page.click('[data-act="meta-search"]');
@@ -132,22 +130,20 @@ test('buscador de imágenes: Openverse y Commons recientes aportan fotos más ac
 
 test('rellenar por el título trae más detalles (se ven en el formulario) y la ficha ofrece Volver a leer', async ({ page }) => {
     const errors = await openApp(page);
-    await page.route('https://www.googleapis.com/**', route => route.fulfill({ json: {} }));
-    await page.route('https://openlibrary.org/search.json**', route => route.fulfill({ json: { docs: [{ key: '/works/OL8W', title: 'Detalles Test', first_publish_year: 2023, publisher: ['Planeta'], language: ['spa'], number_of_pages_median: 300, subject: ['Drama'] }] } }));
-    await page.route('https://openlibrary.org/works/**', route => route.fulfill({ json: { description: 'Una historia con muchos detalles para todos los que la leen en casa.' } }));
+    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { media: [{ id: 7, countryOfOrigin: 'KR', title: { romaji: 'Detalles Test', english: 'Detalles Test' }, startDate: { year: 2023 }, chapters: 120, status: 'RELEASING', genres: ['Drama'], tags: [], description: 'Una historia con muchos detalles para todos los que la leen en casa.', coverImage: {}, staff: { edges: [] } }] } } } }));
     await page.evaluate(() => openWorkModal('manhwa'));
     await expect(page.locator('#moreDetails')).not.toHaveAttribute('open', '');
     await page.fill('#f_title', 'Detalles Test');
     await page.click('[data-act="meta-search"]');
     await page.locator('#sheetBody .meta-result').first().click();
     await expect(page.locator('#moreDetails')).toHaveAttribute('open', '');
-    await expect(page.locator('[data-field="language"]')).toHaveValue('Español');
-    await expect(page.locator('[data-field="publisher"]')).toHaveValue('Planeta');
+    await expect(page.locator('[data-field="airStatus"]')).toHaveValue('En publicación');
+    await expect(page.locator('[data-field="bookFormat"]')).toHaveValue('Manhwa');
     await page.fill('[data-field="altTitle"]', 'Título alternativo');
     await page.locator('#f_status').selectOption('terminado');
     await page.click('#workSaveBtn');
     const w = (await stored(page)).works.find(x => x.title === 'Detalles Test');
-    expect([w.language, w.publisher, w.altTitle, w.pages]).toEqual(['Español', 'Planeta', 'Título alternativo', 300]);
+    expect([w.airStatus, w.bookFormat, w.altTitle, w.totalChapters]).toEqual(['En publicación', 'Manhwa', 'Título alternativo', 120]);
     await page.evaluate(id => openDetail(id), w.id);
     // Terminado: botón visible para volver a leerlo
     await page.locator('#detailPanel [data-act="reread-start"]').first().click();

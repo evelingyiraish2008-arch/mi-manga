@@ -28,7 +28,7 @@ test('agregar un manhwa lo guarda y aparece en la estantería', async ({ page })
     await goTo(page, 'books');
     await expect(page.locator('#booksGrid')).toContainText('Manhwa de prueba');
     const book = (await stored(page)).works.find(w => w.title === 'Manhwa de prueba');
-    expect(book).toMatchObject({ type: 'manhwa', author: 'Autora Test', pages: 300, status: 'leyendo' });
+    expect(book).toMatchObject({ type: 'manhwa', author: 'Autora Test', totalChapters: 300, status: 'leyendo' });
     expect(book.progress).toBe(300); // se limita al total de capítulos
     expect(errors).toEqual([]);
 });
@@ -116,7 +116,7 @@ test('favoritos, notas y colecciones desde el detalle', async ({ page }) => {
 
 test('la búsqueda global abre el resultado con Enter', async ({ page }) => {
     await openApp(page);
-    await page.fill('#globalSearch', 'rothf');
+    await page.fill('#globalSearch', 'koog');
     await expect(page.locator('.search-result').first()).toContainText('Killing Stalking');
     await page.keyboard.press('Enter');
     await expect(page.locator('#detailPanel .detail-title')).toHaveText('Killing Stalking');

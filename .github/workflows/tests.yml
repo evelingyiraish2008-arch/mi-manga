@@ -23,8 +23,7 @@ jobs:
         run: npm run test:unit
       - name: Instalar Chromium
         run: npx playwright install --with-deps chromium
-      - name: Tests de punta a punta (PENDIENTE: se están adaptando a manhwa)
-        if: false
+      - name: Tests de punta a punta
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

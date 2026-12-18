@@ -4,12 +4,11 @@ const { openApp, goTo, stored } = require('./helpers');
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-/** Respuestas simuladas de Open Library y Google Books (en las pruebas no se sale a internet). */
+/** Respuestas simuladas de AniList (en las pruebas no se sale a internet). */
 async function mockApis(page) {
-    await page.route('https://www.googleapis.com/**', route => route.fulfill({ json: { items: [{ id: 'g1', volumeInfo: { title: 'Dune', authors: ['F. Herbert'], publishedDate: '1990-01-01', description: 'Otra sinopsis', pageCount: 600, imageLinks: { thumbnail: 'https://books.test/dune.png' } } }] } }));
-    await page.route('https://openlibrary.org/search.json**', route => route.fulfill({ json: { docs: [{ key: '/works/OL1W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965, cover_i: 42, number_of_pages_median: 412, subject: ['Science fiction'] }] } }));
-    await page.route('https://openlibrary.org/works/**', route => route.fulfill({ json: { description: 'Una historia de arena y especia en un planeta desierto.' } }));
-    await page.route(/covers\.openlibrary\.org|books\.test/, route => route.fulfill({ body: PNG, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
+    const media = id => ({ id, countryOfOrigin: 'KR', title: { romaji: 'Dune', english: 'Dune' }, startDate: { year: 1965 }, chapters: 412, status: 'FINISHED', genres: ['Science Fiction'], tags: [], description: 'Una historia de arena y especia en un planeta desierto.', coverImage: { large: 'https://books.test/dune' + id + '.png', extraLarge: 'https://books.test/dune' + id + '.png' }, staff: { edges: [{ role: 'Story', node: { name: { full: 'Frank Herbert' }, image: { large: '' } } }] } });
+    await page.route('https://graphql.anilist.co/**', route => route.fulfill({ json: { data: { Page: { media: [media(1), media(2)] } } } }));
+    await page.route(/books\.test/, route => route.fulfill({ body: PNG, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' } }));
 }
 
 test('rellenar datos por el título sin pisar lo que ya escribiste', async ({ page }) => {
@@ -21,9 +20,9 @@ test('rellenar datos por el título sin pisar lo que ya escribiste', async ({ pa
     await page.locator('[data-field="publisher"]').fill('Mi editorial');
     await page.click('[data-act="meta-search"]');
     await expect(page.locator('#sheetBody .meta-result')).toHaveCount(2);
-    await expect(page.locator('#sheetBody .meta-result').first()).toContainText('Open Library');
+    await expect(page.locator('#sheetBody .meta-result').first()).toContainText('AniList');
     await page.locator('#sheetBody .meta-result').first().click();
-    await expect(page.locator('.toast').last()).toContainText('desde Open Library');
+    await expect(page.locator('.toast').last()).toContainText('desde AniList');
     await expect(page.locator('[data-field="publisher"]')).toHaveValue('Mi editorial');
     await expect(page.locator('[data-field="totalChapters"]')).toHaveValue('412');
     await expect(page.locator('[data-field="year"]')).toHaveValue('1965');
@@ -73,7 +72,7 @@ test('importar un CSV de Goodreads: columnas, vista previa, duplicados y deshace
     await expect(page.locator('#sheetBody')).toContainText('1 manhwa nueva');
     await expect(page.locator('#sheetBody')).toContainText('1 ignorada');
     const dune = (await stored(page)).works.find(w => w.title === 'Dune');
-    expect([dune.type, dune.status, dune.rating, dune.pages, dune.endDate]).toEqual(['manhwa', 'terminado', 4, 412, '2026-01-10']);
+    expect([dune.type, dune.status, dune.rating, dune.totalChapters, dune.endDate]).toEqual(['manhwa', 'terminado', 4, 412, '2026-01-10']);
     expect(await page.evaluate(() => appData.works.some(w => w.title === 'Circe'))).toBe(false);
 
     await page.evaluate(() => undo());
@@ -127,7 +126,7 @@ test('exportar a CSV', async ({ page }) => {
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="export-csv"]')]);
     const text = require('fs').readFileSync(await download.path(), 'utf8');
     expect(text.split('\n')[0]).toContain('title,type,status');
-    expect(text).toContain('Killing Stalking,book,terminado');
+    expect(text).toContain('Killing Stalking,manhwa,terminado');
 });
 
 test('en el móvil ninguna página es más ancha que la pantalla', async ({ page }) => {

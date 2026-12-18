@@ -26,21 +26,21 @@ test('autores como chips: sugerencias, "ya añadido", nombres parecidos y teclad
     await page.evaluate(() => openWorkModal('manhwa'));
     await page.fill('#f_title', 'Mi manhwa');
     const entry = page.locator('#chip_author');
-    await entry.fill('pa');
+    await entry.fill('ko');
     await expect(sug(page)).toBeVisible();
     await expect(sug(page)).toContainText('Ya tienes registradas');
     await expect(sug(page).locator('.chip-opt').first()).toContainText('Koogi');
-    await expect(sug(page)).toContainText('Crear “pa”');
+    await expect(sug(page)).toContainText('Crear “ko”');
     // Enter elige la primera
     await entry.press('Enter');
     await expect(page.locator('[data-chip-field="author"] .pchip')).toHaveCount(1);
     await expect(page.locator('#f_author')).toHaveValue('Koogi');
     // La que ya está añadida sale marcada
-    await entry.fill('patr');
+    await entry.fill('koo');
     await expect(sug(page).locator('.chip-opt', { hasText: 'Koogi' })).toContainText('Ya añadido');
     await entry.fill('');
     // Un nombre mal escrito: "¿Quizás quisiste decir…?"
-    await entry.fill('Liu Cixn');
+    await entry.fill('Kentaro Mirua');
     await expect(sug(page)).toContainText('¿Quizás quisiste decir');
     await sug(page).locator('.chip-opt', { hasText: 'Kentaro Miura' }).click();
     await expect(page.locator('#f_author')).toHaveValue('Koogi, Kentaro Miura');
@@ -48,7 +48,7 @@ test('autores como chips: sugerencias, "ya añadido", nombres parecidos y teclad
     await entry.press('Backspace');
     await expect(page.locator('#f_author')).toHaveValue('Koogi');
     // Enter con un nombre parcial elige la primera coincidencia (y no guarda el manhwa)
-    await entry.fill('liu');
+    await entry.fill('kent');
     await entry.press('Escape');
     await entry.press('Enter');
     await expect(page.locator('#f_author')).toHaveValue('Koogi, Kentaro Miura');
@@ -172,7 +172,7 @@ test('buscador: Pinterest y la web en otra pestaña, pegar el enlace y la espera
     await page.locator('[data-act="img-search-stop"]').click();
     await expect(page.locator('#imgSearchStatus')).not.toContainText('Buscando');
     await page.locator('[data-act="img-search-tab"][data-id="web"]').click();
-    await expect(page.locator('#imgSearchResults a', { hasText: 'Abrir Pinterest' })).toHaveAttribute('href', 'https://www.pinterest.com/search/pins/?q=El%20Problema%20de%20los%20Tres%20Cuerpos');
+    await expect(page.locator('#imgSearchResults a', { hasText: 'Abrir Pinterest' })).toHaveAttribute('href', 'https://www.pinterest.com/search/pins/?q=Berserk');
     await page.fill('#imgWebUrl', 'https://www.pinterest.com/pin/999/');
     await page.press('#imgWebUrl', 'Enter');
     await expect(page.locator('#imgWebError')).toContainText('enlace del pin');

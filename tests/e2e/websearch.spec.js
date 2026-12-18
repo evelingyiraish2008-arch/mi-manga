@@ -23,14 +23,14 @@ test('búsqueda global: encuentra personas por cualquier nombre y etiquetas, y o
     const tag = page.locator('#globalSearchResults .search-result', { hasText: '#wuxia' });
     await expect(tag).toContainText('Etiqueta · 1 manhwa');
     await tag.click();
-    await expect(page.locator('#sheetBody')).toContainText("Heaven Official");
+    await expect(page.locator('#sheetBody')).toContainText("Solo Leveling");
     await page.evaluate(() => closeModal('sheetModal'));
     // Siempre al final: ¿No está? Google · Pinterest
-    await page.fill('#globalSearch', 'el nombre del viento');
+    await page.fill('#globalSearch', 'el killing stalking');
     const foot = page.locator('#globalSearchResults .search-web');
-    await expect(foot).toContainText('¿No está? Buscar “el nombre del viento”');
-    expect(await popupUrl(page, () => foot.locator('[data-id="google"]').click())).toContain('google.com/search?q=el%20nombre%20del%20viento');
-    expect(await popupUrl(page, () => foot.locator('[data-id="pinterest"]').click())).toContain('pinterest.com/search/pins/?q=el%20nombre%20del%20viento');
+    await expect(foot).toContainText('¿No está? Buscar “el killing stalking”');
+    expect(await popupUrl(page, () => foot.locator('[data-id="google"]').click())).toContain('google.com/search?q=el%20killing%20stalking');
+    expect(await popupUrl(page, () => foot.locator('[data-id="pinterest"]').click())).toContain('pinterest.com/search/pins/?q=el%20killing%20stalking');
     // Y también cuando no hay ningún resultado
     await page.fill('#globalSearch', 'zzzqqq');
     await expect(page.locator('#globalSearchResults')).toContainText('Sin resultados');
@@ -64,7 +64,7 @@ test('fichas: buscar el manhwa o el autor con sugerencias que sirven', async ({ 
     const sugg = page.locator('#sheetBody .tag-list .chip');
     await expect(sugg.first()).toBeVisible();
     await expect(sugg).toContainText(['El manhwa']);
-    expect(await popupUrl(page, () => sugg.filter({ hasText: 'Sinopsis' }).click())).toContain('google.com/search?q=Cien%20a');
+    expect(await popupUrl(page, () => sugg.filter({ hasText: 'Capítulos' }).click())).toContain('google.com/search?q=Tomorrow%20Is');
     // Autor
     await page.evaluate(() => { closeModal('sheetModal'); closeDetail(); openPersonDetail('p2'); });
     await page.locator('#personDetailCard [data-act="web-person"]').click();
@@ -99,5 +99,5 @@ test('al buscar datos de un manhwa, también se ofrece buscarla en internet', as
     await page.fill('#f_title', 'Un Manhwa Rarísimo');
     await page.click('[data-act="meta-search"]');
     await expect(page.locator('#sheetBody .meta-web')).toContainText('¿No está? Buscar “Un Manhwa Rarísimo”');
-    expect(await popupUrl(page, () => page.locator('#sheetBody .meta-web [data-id="google"]').click())).toContain('google.com/search?q=Un%20Libro%20Rar');
+    expect(await popupUrl(page, () => page.locator('#sheetBody .meta-web [data-id="google"]').click())).toContain('google.com/search?q=Un%20Manhwa%20Rar');
 });

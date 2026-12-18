@@ -65,7 +65,7 @@ test('idioma: inglés y portugués para la interfaz, con fechas de su región', 
     await openApp(page);
     await goTo(page, 'settings');
     await page.selectOption('#settingLang', 'en');
-    await expect(page.locator('.sidebar [data-nav="books"] .label')).toHaveText('Books');
+    await expect(page.locator('.sidebar [data-nav="books"] .label')).toHaveText('Manhwas');
     await expect(page.locator('#page-settings .page-title')).toContainText('Customize');
     await goTo(page, 'books');
     await expect(page.locator('#page-books .page-subtitle')).toHaveText('Your personal reading library.');

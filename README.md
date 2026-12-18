@@ -11,7 +11,7 @@ Base técnica lista (copiada de Mi Biblioteca y adaptada a capítulos):
 - Datos propios (IndexedDB `mi_manga_db`), sin mezclarse con las demás apps.
 - Progreso por **capítulos**, tipo (manhwa, manga, manhua, webtoon, novela web) y estado de publicación.
 - "Rellenar datos" busca en **AniList** (el manhwa coreano sale primero).
-- Pruebas unitarias en verde. Las pruebas de extremo a extremo (e2e) siguen adaptándose y están desactivadas en CI hasta terminar.
+- Pruebas unitarias y de extremo a extremo (e2e) adaptadas a manhwa.
 
 ## Probar y publicar
 
