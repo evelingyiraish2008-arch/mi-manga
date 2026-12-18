@@ -1,0 +1,383 @@
+/*
+ * Mi Manga · features.js
+ * Pantallas de: etiquetas, parejas vinculadas, temporadas, notas con tipos y re-visionados.
+ * Se carga antes que app.js; usa sus funciones (mutate, openSheet, $…) solo dentro de funciones.
+ * Las acciones de botones (data-act) se registran en FEATURE_ACTIONS y las llama handleAction de app.js.
+ */
+'use strict';
+
+/** Acciones de los botones con data-act que no están en app.js: (id, elemento) => void. */
+const FEATURE_ACTIONS = {};
+
+// ============================================================
+// 1. ETIQUETAS
+// ============================================================
+const TAG_COLORS = ['#8b5cf6', '#ec4899', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#14b8a6', '#a855f7', '#64748b'];
+function tagMeta(tag) { return ((appData.settings.tagMeta || {})[tagKey(tag)]) || {}; }
+function setTagMeta(tag, patch) {
+    const all = { ...(appData.settings.tagMeta || {}) };
+    const next = { ...(all[tagKey(tag)] || {}), ...patch };
+    Object.keys(next).forEach(k => { if (!next[k]) delete next[k]; });
+    if (Object.keys(next).length) all[tagKey(tag)] = next; else delete all[tagKey(tag)];
+    appData.settings.tagMeta = all;
+}
+/** Chip de etiqueta con su color y emoji. Al pulsarlo muestra los manhwas que la llevan. */
+function tagChip(tag) {
+    const m = tagMeta(tag);
+    return `<button type="button" class="chip tag-chip" ${m.color ? `style="--tag:${esc(m.color)}"` : ''} data-act="tag-open" data-id="${esc(tag)}">${m.emoji ? esc(m.emoji) + ' ' : ''}${esc(tag)}</button>`;
+}
+function knownTags() { return tagStats(appData.works).map(t => t.label); }
+
+let tagFilter = '';
+function openTagManager() {
+    tagFilter = '';
+    openSheet('🏷️ Etiquetas', renderTagManager);
+}
+function renderTagManager() {
+    const stats = tagStats(appData.works);
+    const q = norm(tagFilter);
+    const list = stats.filter(t => !q || norm(t.label).includes(q));
+    const orphans = Object.keys(appData.settings.tagMeta || {}).filter(k => !stats.some(t => t.key === k));
+    const row = t => {
+        const m = tagMeta(t.label);
+        return `<div class="tag-row">
+            <span class="chip tag-chip" ${m.color ? `style="--tag:${esc(m.color)}"` : ''}>${m.emoji ? esc(m.emoji) + ' ' : ''}${esc(t.label)}</span>
+            <small class="tag-row-info">${t.count} ${t.count === 1 ? 'manhwa' : 'manhwas'}${t.lastUsed > 1 ? ' · ' + esc(relativeTime(t.lastUsed)) : ''}</small>
+            <span class="tag-row-actions">
+                <label class="tag-color" title="Color"><input type="color" data-tag-color="${esc(t.label)}" value="${esc(m.color || TAG_COLORS[0])}" aria-label="Color de ${esc(t.label)}"></label>
+                <button class="icon-btn sm" data-act="tag-emoji" data-id="${esc(t.label)}" title="Emoji" aria-label="Emoji">${m.emoji ? esc(m.emoji) : '😀'}</button>
+                <button class="icon-btn sm" data-act="tag-rename" data-id="${esc(t.label)}" title="Renombrar" aria-label="Renombrar">✏️</button>
+                <button class="icon-btn sm" data-act="tag-merge" data-id="${esc(t.label)}" title="Unir con otra" aria-label="Unir con otra">🔀</button>
+                <button class="icon-btn sm" data-act="tag-delete" data-id="${esc(t.label)}" title="Quitar de todas los manhwas" aria-label="Eliminar">🗑️</button>
+            </span>
+        </div>`;
+    };
+    const single = list.filter(t => t.count === 1);
+    return `
+        <input type="search" class="text-input" id="tagSearch" placeholder="Buscar etiqueta…" value="${esc(tagFilter)}" style="margin-bottom:12px">
+        ${stats.length ? '' : emptyState('🏷️', 'Sin etiquetas todavía', 'Escribe etiquetas al agregar o editar un manhwa (separadas por comas).')}
+        <div class="tag-list-manage">${list.filter(t => t.count > 1).map(row).join('')}</div>
+        ${single.length ? `<div class="trash-group-title" style="margin-top:14px">Usadas en una sola manhwa · ${single.length}</div><p class="hint" style="margin:0 0 8px">¿Alguna es una errata? Únela con la buena con 🔀.</p><div class="tag-list-manage">${single.map(row).join('')}</div>` : ''}
+        ${orphans.length ? `<div class="trash-group-title" style="margin-top:14px">Sin uso · ${orphans.length}</div><div class="tag-list-manage">${orphans.map(k => `
+            <div class="tag-row"><span class="chip chip-muted">${esc(k)}</span><small class="tag-row-info">Ya no la usa ninguna manhwa</small>
+            <span class="tag-row-actions"><button class="btn btn-secondary btn-sm" data-act="tag-forget" data-id="${esc(k)}">Olvidar</button></span></div>`).join('')}</div>` : ''}`;
+}
+FEATURE_ACTIONS['tags'] = () => openTagManager();
+FEATURE_ACTIONS['tag-open'] = tag => {
+    const k = tagKey(tag);
+    const list = appData.works.filter(w => splitList(w.tags).some(t => tagKey(t) === k));
+    openSheet(`🏷️ ${tag}`, () => list.length ? `<div class="pick-list">${list.map(w => `
+        <button class="pick-item" data-open="${w.id}"><div class="thumb">${img(w.image, w.type, w.title)}</div>
+        <span class="info"><b>${esc(w.title)}</b><small>${TYPE_META[w.type].icon} ${esc(getTypeLabel(w.type))} · ${esc(getStatusLabel(w.status))}</small></span></button>`).join('')}</div>`
+        : emptyState('🏷️', 'Ninguna manhwa', 'Ya ninguna manhwa lleva esta etiqueta.'));
+};
+FEATURE_ACTIONS['tag-rename'] = tag => {
+    const to = (prompt(`Nuevo nombre para “${tag}”:`, tag) || '').trim();
+    if (!to || to === tag) return;
+    const exists = knownTags().find(t => tagKey(t) === tagKey(to) && tagKey(t) !== tagKey(tag));
+    if (exists && !confirm(`Ya existe “${exists}”. ¿Unir las dos?`)) return;
+    mutate(() => {
+        renameTag(appData.works, tag, exists || to);
+        const m = tagMeta(tag);
+        setTagMeta(tag, { color: '', emoji: '' });
+        if (m.color || m.emoji) setTagMeta(exists || to, { ...m, ...tagMeta(exists || to) });
+    }, `🏷️ “${tag}” → “${exists || to}”`, { label: `Renombrar etiqueta “${tag}”` });
+};
+FEATURE_ACTIONS['tag-merge'] = tag => {
+    const others = knownTags().filter(t => tagKey(t) !== tagKey(tag));
+    if (!others.length) { showToast('No hay otras etiquetas con las que unirla'); return; }
+    const best = suggestTagFixes(tag, others, { min: 0.5 })[0];
+    const to = (prompt(`¿Con qué etiqueta quieres unir “${tag}”? (se quedará la que escribas)\n\nTienes: ${others.slice(0, 30).join(', ')}`, best ? best.suggestion : '') || '').trim();
+    if (!to) return;
+    const target = others.find(t => tagKey(t) === tagKey(to));
+    if (!target) { showToast(`⚠️ No tienes ninguna etiqueta “${to}”`, 'error'); return; }
+    mutate(() => {
+        renameTag(appData.works, tag, target);
+        setTagMeta(tag, { color: '', emoji: '' });
+    }, `🔀 “${tag}” unida con “${target}”`, { label: `Unir “${tag}” con “${target}”` });
+};
+FEATURE_ACTIONS['tag-delete'] = tag => {
+    const n = appData.works.filter(w => splitList(w.tags).some(t => tagKey(t) === tagKey(tag))).length;
+    if (!confirm(`¿Quitar la etiqueta “${tag}” de ${n} ${n === 1 ? 'manhwa' : 'manhwas'}? Los manhwas no se borran.`)) return;
+    mutate(() => { removeTag(appData.works, tag); setTagMeta(tag, { color: '', emoji: '' }); }, `🗑️ Etiqueta “${tag}” quitada`, { label: `Quitar etiqueta “${tag}”` });
+};
+FEATURE_ACTIONS['tag-emoji'] = tag => {
+    const v = prompt(`Emoji para “${tag}” (déjalo vacío para quitarlo):`, tagMeta(tag).emoji || '');
+    if (v === null) return;
+    const emoji = [...v.trim()].slice(0, 2).join('');
+    mutate(() => setTagMeta(tag, { emoji }), emoji ? `${emoji} Emoji guardado` : 'Emoji quitado', { label: `Emoji de “${tag}”` });
+};
+FEATURE_ACTIONS['tag-forget'] = key => mutate(() => setTagMeta(key, { color: '', emoji: '' }), '🧹 Etiqueta olvidada');
+function onTagColorChange(input) {
+    const tag = input.dataset.tagColor;
+    mutate(() => setTagMeta(tag, { color: input.value }), '🎨 Color de la etiqueta guardado', { label: `Color de “${tag}”` });
+}
+
+/** Debajo del campo de etiquetas: "¿Quisiste decir…?", etiquetas de tus manhwas, del catálogo detallado y "Más etiquetas". */
+let tagsMoreOpen = false;
+function updateTagsHint() {
+    const el = $('tagsHint'), input = $('f_tags');
+    if (!el || !input) return;
+    const own = splitList(input.value);
+    const typed = /,\s*$/.test(input.value) ? '' : (input.value.split(',').pop() || '').trim();
+    const fixes = suggestTagFixes(input.value, knownTags());
+    const draft = { ...collectWorkForm(), type: formType, id: editingWorkId };
+    let suggested = suggestTagsFor(draft, appData.works, 5);
+    // Sin pistas todavía: las etiquetas que más usas
+    if (!suggested.length && !own.length) suggested = tagStats(appData.works).slice(0, 6).map(t => t.label);
+    const have = new Set([...own, ...suggested].map(tagKey));
+    const catalog = catalogSuggest(draft, { typed, own, limit: typed ? 8 : 10 }).filter(t => !have.has(tagKey(t)));
+    const chip = (t, complete) => `<button type="button" class="chip chip-muted" data-act="tag-add" data-id="${esc(t)}"${complete ? ' data-complete="1"' : ''}>＋ ${esc(t)}</button>`;
+    el.hidden = false;
+    el.innerHTML = [
+        fixes.length ? `<div>🤔 ¿Quisiste decir ${fixes.map(f => `<button type="button" class="link-btn" data-act="tag-fix" data-id="${esc(f.typed)}" data-to="${esc(f.suggestion)}">${esc(f.suggestion)}</button>`).join(', ')}?</div>` : '',
+        suggested.length ? `<div>✨ De tus manhwas: ${suggested.map(t => chip(t)).join(' ')}</div>` : '',
+        catalog.length ? `<div>🏷️ ${typed ? 'Etiquetas que encajan' : 'Más específicas'}: ${catalog.map(t => chip(t, !!typed)).join(' ')}</div>` : '',
+        `<div><button type="button" class="link-btn" data-act="tags-more" aria-expanded="${tagsMoreOpen}">${tagsMoreOpen ? '▴ Menos etiquetas' : '▾ Ver todas las etiquetas por grupos'}</button></div>`,
+        tagsMoreOpen ? catalogGroups(own).map(g => `<div class="tag-group"><strong>${esc(g.group)}</strong> ${g.tags.map(t => chip(t)).join(' ')}</div>`).join('') : ''
+    ].filter(Boolean).join('');
+}
+FEATURE_ACTIONS['tags-more'] = () => { tagsMoreOpen = !tagsMoreOpen; updateTagsHint(); };
+FEATURE_ACTIONS['tag-fix'] = (typed, el) => {
+    const input = $('f_tags');
+    input.value = splitList(input.value).map(t => (tagKey(t) === tagKey(typed) ? el.dataset.to : t)).join(', ');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+FEATURE_ACTIONS['tag-add'] = (tag, el) => {
+    const input = $('f_tags');
+    // Si estaba escribiendo una etiqueta a medias, la sugerida la completa en vez de añadirse al lado
+    const base = el && el.dataset.complete ? splitList(input.value).slice(0, -1) : splitList(input.value);
+    input.value = dedupeTags([...base, tag]).join(', ');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+// ============================================================
+// 4. NOTAS CON TIPOS
+// ============================================================
+let editingNoteId = null, noteFilter = 'all';
+function criteriaInputs(scores = {}) {
+    return REVIEW_CRITERIA.map(([k, label]) => `<label class="criteria-row"><span>${esc(label)}</span>
+        <select class="text-input" data-criteria="${k}">${[0, 1, 2, 3, 4, 5].map(v => `<option value="${v}" ${Number(scores[k] || 0) === v ? 'selected' : ''}>${v ? '★'.repeat(v) : '–'}</option>`).join('')}</select></label>`).join('');
+}
+function noteCard(n, { showWork = false } = {}) {
+    const t = NOTE_TYPES[noteType(n)];
+    const avg = noteType(n) === 'resena' ? reviewAverage(n.scores) : 0;
+    const w = showWork && getWorkById(n.workId);
+    return `<article class="note-item ${n.pinned ? 'is-pinned' : ''}" data-note="${n.id}">
+        <div class="note-item-head">
+            <span class="chip chip-muted">${t.icon} ${t.label}</span>
+            ${n.pinned ? '<span class="chip">📌 Fijada</span>' : ''}
+            ${avg ? `<span class="chip chip-orange">★ ${ratingText(Math.round(avg * 10) / 10)}</span>` : ''}
+            <small class="muted">${esc(relativeTime(lastTouched(n) || n.createdAt))}</small>
+            ${w ? `<button class="link-btn" data-open="${w.id}">${esc(w.title)}</button>` : ''}
+        </div>
+        <div class="note-item-text">${esc(n.content)}</div>
+        ${avg ? `<div class="criteria-list">${REVIEW_CRITERIA.filter(([k]) => Number((n.scores || {})[k]) > 0).map(([k, label]) => `<span>${esc(label)} <b>${'★'.repeat(Number(n.scores[k]))}</b></span>`).join('')}</div>` : ''}
+        <div class="note-item-actions">
+            <button class="btn btn-secondary btn-sm" data-act="note-pin" data-id="${n.id}">${n.pinned ? 'Desfijar' : '📌 Fijar'}</button>
+            <button class="btn btn-secondary btn-sm" data-act="note-edit" data-id="${n.id}">✏️ Editar</button>
+            <button class="btn btn-secondary btn-sm" data-act="note-remove" data-id="${n.id}" aria-label="Eliminar nota">🗑️</button>
+        </div>
+    </article>`;
+}
+function notesSectionHtml(w, openState, draft) {
+    const all = notesOfWork(appData.notes, w.id);
+    const types = [...new Set(all.map(noteType))];
+    const list = notesOfWork(appData.notes, w.id, types.includes(noteFilter) ? noteFilter : 'all');
+    const editing = editingNoteId && appData.notes.find(n => n.id === editingNoteId && n.workId === w.id);
+    const d = draft || (editing ? { type: noteType(editing), content: editing.content, scores: editing.scores || {} } : { type: 'comentario', content: '', scores: {} });
+    return `<details class="expandable" data-key="notes" ${openState ?? all.length ? 'open' : ''}>
+        <summary>📝 Mis notas${all.length ? ' · ' + all.length : ''}</summary>
+        <div class="expandable-content">
+          <div class="note-composer">
+            ${editing ? '<div class="hint" style="margin:0 0 6px">✏️ Editando una nota · <button class="link-btn" data-act="note-cancel">Cancelar</button></div>' : ''}
+            <div class="note-type-row">${Object.entries(NOTE_TYPES).map(([k, t]) => `<label class="chip chip-muted note-type-opt"><input type="radio" name="noteType" value="${k}" ${d.type === k ? 'checked' : ''}> ${t.icon} ${t.label}</label>`).join('')}</div>
+            <label class="field"><textarea id="detailNote" placeholder="Escribe tus pensamientos, teorías o reseñas…">${esc(d.content)}</textarea></label>
+            <div class="criteria" id="reviewCriteria" ${d.type === 'resena' ? '' : 'hidden'}>${criteriaInputs(d.scores)}</div>
+            <div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-primary btn-sm" data-act="note-save" data-id="${w.id}">${editing ? 'Guardar cambios' : 'Añadir nota'}</button></div>
+          </div>
+          ${types.length > 1 ? `<div class="pick-filters" style="margin-top:14px">${[['all', 'Todas'], ...types.map(k => [k, NOTE_TYPES[k].icon + ' ' + NOTE_TYPES[k].label])].map(([k, l]) => `<button class="chip chip-muted ${noteFilter === k || (k === 'all' && !types.includes(noteFilter)) ? 'is-on' : ''}" data-act="note-filter" data-id="${k}">${esc(l)}</button>`).join('')}</div>` : ''}
+          ${list.length ? `<div class="note-feed">${list.map(n => noteCard(n)).join('')}</div>` : ''}
+        </div>
+    </details>`;
+}
+/** Lo escrito en el editor de notas (para no perderlo si la ficha se vuelve a pintar). */
+function readNoteComposer() {
+    if (!$('detailNote')) return null;
+    const type = (document.querySelector('input[name="noteType"]:checked') || {}).value || 'comentario';
+    const scores = {};
+    document.querySelectorAll('[data-criteria]').forEach(el => { if (Number(el.value)) scores[el.dataset.criteria] = Number(el.value); });
+    return { type, content: $('detailNote').value, scores };
+}
+function saveNote(workId) {
+    const w = getWorkById(workId);
+    const d = readNoteComposer();
+    if (!w || !d) return;
+    const content = d.content.trim();
+    if (!content) { showToast('📝 Escribe algo antes de guardar', 'error'); return; }
+    const scores = d.type === 'resena' ? d.scores : undefined;
+    const editing = editingNoteId && appData.notes.find(n => n.id === editingNoteId);
+    mutate(() => {
+        if (editing) Object.assign(editing, { content, type: d.type, scores, workTitle: w.title, updatedAt: Date.now() });
+        else appData.notes.push({ id: generateId(), workId, workTitle: w.title, content, type: d.type, ...(scores ? { scores } : {}), createdAt: Date.now() });
+        delete w.note; // las notas viven en su propia lista
+        editingNoteId = null;
+        $('detailNote').value = '';
+    }, editing ? '📝 Nota actualizada' : `${NOTE_TYPES[d.type].icon} ${NOTE_TYPES[d.type].label} guardada`, { label: editing ? 'Editar nota' : 'Añadir nota' });
+}
+FEATURE_ACTIONS['note-pin'] = id => {
+    const n = appData.notes.find(x => x.id === id);
+    if (n) mutate(() => { n.pinned = !n.pinned; }, n.pinned ? 'Nota desfijada' : '📌 Nota fijada arriba');
+};
+FEATURE_ACTIONS['note-edit'] = id => {
+    const n = appData.notes.find(x => x.id === id);
+    if (!n) return;
+    if (currentDetailId !== n.workId) openDetail(n.workId);
+    editingNoteId = id;
+    renderDetail(true);
+    $('detailNote').focus();
+};
+FEATURE_ACTIONS['note-cancel'] = () => { editingNoteId = null; renderDetail(true); };
+FEATURE_ACTIONS['note-remove'] = id => {
+    const n = appData.notes.find(x => x.id === id);
+    if (!n) return;
+    if (editingNoteId === id) editingNoteId = null;
+    mutate(() => {
+        trashRecord(appData, 'notes', id, Date.now(), { from: 'Notas' });
+        const w = getWorkById(n.workId);
+        if (w) delete w.note;
+    }, '🗑️ Nota enviada a la papelera', { label: 'Eliminar nota' });
+};
+FEATURE_ACTIONS['note-filter'] = type => { noteFilter = type; renderDetail(); };
+
+// ============================================================
+// 5. RE-VISIONADOS / RELECTURAS
+// ============================================================
+const verbAgain = w => (w.type === 'manhwa' ? 'leer' : 'ver');
+function rereadsSectionHtml(w, openState) {
+    const passes = w.rereads || [];
+    if (!isDone(w) && !passes.length && !w.rereading) return '';
+    const word = w.type === 'manhwa' ? 'Relecturas' : 'Re-visionados';
+    return `<details class="expandable" data-key="rereads" ${openState ?? (passes.length || w.rereading) ? 'open' : ''}>
+        <summary>🔁 ${word}${passes.length ? ' · ' + passes.length : ''}</summary>
+        <div class="expandable-content">
+          <ol class="reread-list">
+            <li><b>1ª vez</b> <small>${w.endDate ? 'terminada el ' + esc(fmtDate(w.endDate)) : 'terminada'}${w.rating && !passes.length ? ' · ★ ' + ratingText(w.rating) : ''}</small></li>
+            ${passes.map((r, i) => `<li><b>${i + 2}ª vez</b> <small>${esc(fmtDate(r.date))}${r.rating ? ' · ★ ' + ratingText(r.rating) : ''}${r.note ? ' · ' + esc(r.note) : ''}</small>
+                <button class="icon-btn sm" data-act="reread-remove" data-id="${w.id}" data-version="${i}" aria-label="Quitar">✕</button></li>`).join('')}
+            ${w.rereading ? `<li class="is-current"><b>${passes.length + 2}ª vez</b> <small>en curso</small></li>` : ''}
+          </ol>
+          <div class="seg-inline" style="margin-top:10px">
+            ${w.rereading ? `<button class="btn btn-primary btn-sm" data-act="reread-finish" data-id="${w.id}">✅ Terminar esta vez</button>`
+                : `<button class="btn btn-primary btn-sm" data-act="reread-start" data-id="${w.id}">▶️ Volver a ${verbAgain(w)}la</button>
+                   <button class="btn btn-secondary btn-sm" data-act="reread-log" data-id="${w.id}">＋ Apuntar otra vez ya terminada</button>`}
+          </div>
+        </div>
+    </details>`;
+}
+/** Marca un manhwa como terminada; si era una relectura, la apunta como otra vez más. */
+function finishWork(w) {
+    if (w.rereading) addReread(w, { date: todayISO(), rating: w.rating });
+    w.status = 'terminado';
+    if (!w.endDate) w.endDate = todayISO();
+}
+// ---------- Fechas de la ficha y episodios especiales ----------
+const daysText = n => (n === null || n === undefined ? '' : n === 0 ? 'el mismo día' : n === 1 ? '1 día' : `${n} días`);
+/** Dos recuadros: cuándo salió (primer y último episodio) y mi recorrido (cuándo empecé y terminé). */
+function workDatesHtml(w) {
+    const a = airedSpan(w), m = myRun(w);
+    const aired = a ? `<div class="date-card"><div class="k">📅 Cuándo salió</div>
+        <div class="v">${a.from ? esc(fmtDate(a.from)) : '–'} <span class="arrow">→</span> ${a.to ? esc(fmtDate(a.to)) : a.ongoing ? '<em>sigue en emisión</em>' : '–'}</div>
+        <small>${a.weeks ? `${a.weeks} ${a.weeks === 1 ? 'semana' : 'semanas'} entre el primer y el último episodio` : 'Primer y último episodio'}</small></div>` : '';
+    const mine = `<div class="date-card"><div class="k">🎬 Mi recorrido</div>
+        ${m && (m.start || m.end) ? `<div class="v">${m.start ? 'Empecé ' + esc(fmtDate(m.start)) : 'Sin fecha de inicio'} <span class="arrow">→</span> ${m.end ? 'Terminé ' + esc(fmtDate(m.end)) : isDone(w) ? 'Sin fecha de fin' : '<em>en curso</em>'}</div>
+        <small>${[m.days !== null ? `La ${w.type === 'manhwa' ? 'leí' : 'vi'} en ${daysText(m.days)}` : '', m.rereads ? `🔁 ${m.rereads} ${m.rereads === 1 ? 'vez más' : 'veces más'}` : ''].filter(Boolean).join(' · ') || ' '}</small>`
+        : `<div class="v muted">Sin apuntar</div><small>Edita el manhwa para poner cuándo la empezaste y la terminaste.</small>`}</div>`;
+    return `<div class="date-cards">${aired}${mine}</div>`;
+}
+/** Especiales: no cuentan en el porcentaje; aquí se lleva su cuenta aparte. */
+function specialsHtml(w) {
+    const total = Number(w.specialsTotal) || 0;
+    if (!total) return '';
+    const seen = Math.min(total, Number(w.specialsSeen) || 0);
+    return `<div class="specials-row"><span>✨ Especiales <small class="muted">(no cuentan en el %)</small></span>
+        <span class="stepper"><button class="icon-btn sm" data-act="special-minus" data-id="${w.id}" aria-label="Quitar un especial visto" ${seen ? '' : 'disabled'}>−</button>
+        <b>${seen} / ${total}</b>
+        <button class="icon-btn sm" data-act="special-plus" data-id="${w.id}" aria-label="Un especial más visto" ${seen >= total ? 'disabled' : ''}>＋</button></span></div>`;
+}
+FEATURE_ACTIONS['special-plus'] = id => {
+    const w = getWorkById(id);
+    if (!w || isLocked(w)) return;
+    const total = Number(w.specialsTotal) || 0;
+    if ((Number(w.specialsSeen) || 0) >= total) return;
+    mutate(() => { w.specialsSeen = (Number(w.specialsSeen) || 0) + 1; w.updatedAt = Date.now(); bumpActivity(w); }, null, { label: `Especial visto de “${w.title}”` });
+};
+FEATURE_ACTIONS['special-minus'] = id => {
+    const w = getWorkById(id);
+    if (!w || isLocked(w) || !(Number(w.specialsSeen) > 0)) return;
+    mutate(() => { w.specialsSeen = Number(w.specialsSeen) - 1; if (!w.specialsSeen) delete w.specialsSeen; w.updatedAt = Date.now(); }, null, { label: `Especial de “${w.title}”` });
+};
+
+/** Marca un manhwa terminada como "Para rever/releer" (y la devuelve a Terminado si te arrepientes). Las estadísticas la siguen contando como terminada. */
+const rewatchStatusOf = w => (w.type === 'manhwa' ? 'para releer' : 'para rever');
+FEATURE_ACTIONS['rewatch-mark'] = id => {
+    const w = getWorkById(id);
+    if (!w || isLocked(w) || w.status !== 'terminado') return;
+    mutate(() => { w.status = rewatchStatusOf(w); w.updatedAt = Date.now(); }, `🔁 “${w.title}” quedó para ${verbAgain(w) === 'ver' ? 'rever' : 'releer'}`, { label: `Para rever “${w.title}”` });
+};
+FEATURE_ACTIONS['rewatch-unmark'] = id => {
+    const w = getWorkById(id);
+    if (!w || isLocked(w) || !isRewatchWish(w)) return;
+    mutate(() => { w.status = 'terminado'; w.updatedAt = Date.now(); }, '✓ Vuelve a Terminado', { label: `Quitar “para rever” de “${w.title}”` });
+};
+FEATURE_ACTIONS['reread-start'] = id => {
+    const w = getWorkById(id);
+    if (!w || isLocked(w)) return;
+    mutate(() => {
+        w.rereading = true;
+        w.status = STATUS_BY_TYPE[w.type][0];
+        w.progress = 0;
+        bumpActivity(w);
+    }, `🔁 ¡A por la ${(w.rereads || []).length + 2}ª vez con “${w.title}”!`, { label: `Volver a empezar “${w.title}”` });
+};
+FEATURE_ACTIONS['reread-finish'] = id => {
+    const w = getWorkById(id);
+    if (!w || isLocked(w)) return;
+    mutate(() => {
+        finishWork(w);
+        if (getTotal(w)) w.progress = getTotal(w);
+        bumpActivity(w);
+    }, `🎉 ¡${w.rereads.length + 1}ª vez terminada!`, { label: `Terminar otra vez “${w.title}”` });
+};
+FEATURE_ACTIONS['reread-log'] = id => {
+    const w = getWorkById(id);
+    if (!w) return;
+    openSheet(`🔁 Otra vez: ${w.title}`, () => `
+        <div class="form-grid">
+            <label class="field"><span>¿Cuándo la terminaste?</span><input type="date" class="text-input" id="rereadDate" value="${todayISO()}"></label>
+            <label class="field"><span>Valoración esa vez</span><select class="text-input" id="rereadRating">${[0, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(v => `<option value="${v}">${v ? '★ ' + v : 'Sin valorar'}</option>`).join('')}</select></label>
+            <label class="field span-2"><span>Nota (opcional)</span><input type="text" class="text-input" id="rereadNote" maxlength="120" placeholder="¿Qué te pareció esta vez?"></label>
+        </div>
+        <button class="btn btn-primary btn-sm" data-act="reread-save" data-id="${w.id}" style="margin-top:12px">Guardar</button>`);
+};
+FEATURE_ACTIONS['reread-save'] = id => {
+    const w = getWorkById(id);
+    if (!w) return;
+    const date = $('rereadDate').value || todayISO();
+    const rating = Number($('rereadRating').value) || 0, note = $('rereadNote').value.trim();
+    closeModal('sheetModal');
+    mutate(() => {
+        addReread(w, { date, rating, note });
+        w.rereads.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    }, '🔁 Apuntada otra vez más', { label: `Apuntar otra vez “${w.title}”` });
+};
+FEATURE_ACTIONS['reread-remove'] = (id, el) => {
+    const w = getWorkById(id);
+    if (!w) return;
+    mutate(() => {
+        w.rereads = (w.rereads || []).filter((_, i) => i !== Number(el.dataset.version));
+        if (!w.rereads.length) delete w.rereads;
+    }, '✕ Quitada', { label: 'Quitar una vez' });
+};
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { FEATURE_ACTIONS };
