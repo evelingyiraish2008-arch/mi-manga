@@ -1,7 +1,7 @@
 {
-    "name": "Mi Manga · Tus libros, organizados",
+    "name": "Mi Manga · Tus manhwas y mangas, organizados",
     "short_name": "Mi Manga",
-    "description": "Organiza tus libros: lo que lees, lo que quieres leer, autores, notas y estadísticas.",
+    "description": "Organiza tus manhwas y mangas: lo que lees, lo que quieres leer, autores, notas y estadísticas.",
     "lang": "es",
     "id": "./",
     "start_url": "./",
@@ -42,7 +42,7 @@
     ],
     "shortcuts": [
         {
-            "name": "Agregar libro",
+            "name": "Agregar manhwa",
             "short_name": "Agregar",
             "url": "./?accion=agregar",
             "icons": [
